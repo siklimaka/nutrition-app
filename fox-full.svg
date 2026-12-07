@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <polygon points="22,50 36,12 52,46" fill="#f97316"/>
+  <polygon points="98,50 84,12 68,46" fill="#f97316"/>
+  <polygon points="30,44 37,22 46,44" fill="#fed7aa"/>
+  <polygon points="90,44 83,22 74,44" fill="#fed7aa"/>
+  <ellipse cx="60" cy="68" rx="40" ry="34" fill="#fb923c"/>
+  <ellipse cx="60" cy="82" rx="22" ry="16" fill="#fff7ed"/>
+  <ellipse cx="60" cy="74" rx="5" ry="4" fill="#1f2937"/>
+  <path d="M38 62 Q44 55 50 62 M70 62 Q76 55 82 62" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="36" cy="78" r="5" fill="#fb7185" opacity="0.5"/>
+  <circle cx="84" cy="78" r="5" fill="#fb7185" opacity="0.5"/>
+  <path d="M50 88 Q60 98 70 88" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <text x="90" y="22" font-size="16" fill="#f59e0b" font-family="sans-serif">♥</text>
+</svg>

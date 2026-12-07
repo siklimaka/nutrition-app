@@ -14,6 +14,12 @@ const GOALS = {
   gain: [1.1, 1.8, 'Набор массы'],
 };
 const STEP_GOAL = 8000;
+const FOX = {
+  hungry: { img: 'fox-hungry.svg', text: 'Лиса голодна' },
+  full: { img: 'fox-full.svg', text: 'Лиса сыта' },
+  lazy: { img: 'fox-lazy.svg', text: 'Лиса объелась и лентяйничает' },
+};
+const foxState = (eaten, goal) => eaten / goal < 0.75 ? 'hungry' : eaten / goal <= 1.1 ? 'full' : 'lazy';
 
 let state = load();
 let currentTab = 'diary';
@@ -441,7 +447,10 @@ function renderDiary() {
   const summary = `<div class="card">
     <div class="kcal-head">
       <div><div class="big">${Math.round(tot.kcal)}</div><div class="muted">ккал съедено${goal ? ' из ' + goal : ''}</div></div>
-      ${goal ? `<div class="left ${left < 0 ? 'over' : ''}">${left >= 0 ? Math.round(left) + ' осталось' : Math.round(-left) + ' сверх нормы'}</div>` : ''}
+      ${goal ? `<div class="kcal-right">
+        <img class="fox" src="${FOX[foxState(tot.kcal, goal)].img}" alt="${FOX[foxState(tot.kcal, goal)].text}">
+        <div class="left ${left < 0 ? 'over' : ''}">${left >= 0 ? Math.round(left) + ' осталось' : Math.round(-left) + ' сверх нормы'}</div>
+      </div>` : ''}
     </div>
     ${goal ? `<div class="bar"><div style="width:${pc}%"></div></div>` : ''}
     ${macro('Белки', tot.p, t?.protein, '#3b82f6')}

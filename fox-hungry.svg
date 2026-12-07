@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <polygon points="22,50 36,12 52,46" fill="#f97316"/>
+  <polygon points="98,50 84,12 68,46" fill="#f97316"/>
+  <polygon points="30,44 37,22 46,44" fill="#fed7aa"/>
+  <polygon points="90,44 83,22 74,44" fill="#fed7aa"/>
+  <ellipse cx="60" cy="68" rx="40" ry="34" fill="#fb923c"/>
+  <ellipse cx="60" cy="82" rx="22" ry="16" fill="#fff7ed"/>
+  <ellipse cx="60" cy="74" rx="5" ry="4" fill="#1f2937"/>
+  <circle cx="44" cy="62" r="4" fill="#1f2937"/>
+  <circle cx="76" cy="62" r="4" fill="#1f2937"/>
+  <path d="M34 54 L50 58 M86 54 L70 58" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M50 92 Q60 84 70 92" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M36 72 Q32 80 36 84 Q40 80 36 72 Z" fill="#60a5fa"/>
+  <text x="88" y="24" font-size="14" fill="#6b7280" font-family="sans-serif">урр</text>
+</svg>
