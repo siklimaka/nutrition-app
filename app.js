@@ -13,6 +13,7 @@ const GOALS = {
   keep: [1, 1.6, 'Поддержание веса'],
   gain: [1.1, 1.8, 'Набор массы'],
 };
+const STEP_GOAL = 8000;
 
 let state = load();
 let currentTab = 'diary';
@@ -42,7 +43,7 @@ function lastDays(n) {
   return Array.from({ length: n }, (_, i) => shiftDate(today, i - n + 1));
 }
 function day(date = currentDate) {
-  return state.days[date] ??= { meals: [], water: 0, sleep: null };
+  return state.days[date] ??= { meals: [], water: 0, sleep: null, steps: 0 };
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -358,6 +359,22 @@ const actions = {
     save();
     render();
   },
+
+  saveSteps() {
+    day().steps = Math.max(0, Math.round(num($('#steps').value)));
+    save();
+    render();
+  },
+
+  async importClipboard() {
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch {}
+    if (!text || !applyImport(text)) {
+      const pasted = prompt('Вставьте данные из команды, например:\nsteps=8200&bed=23:10&wake=07:05', '');
+      if (pasted) applyImport(pasted);
+    }
+    render();
+  },
 };
 
 function addWater(v) {
@@ -365,6 +382,27 @@ function addWater(v) {
   d.water = Math.max(0, d.water + v);
   save();
   render();
+}
+
+function applyImport(text) {
+  const params = new URLSearchParams(text.trim().replace(/^[?#]/, ''));
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : fmtDate(new Date());
+  const d = day(date);
+  const got = [];
+  if (params.has('steps')) {
+    d.steps = Math.max(0, Math.round(num(params.get('steps'))));
+    got.push(`шаги ${d.steps}`);
+  }
+  const bed = params.get('bed') || '', wake = params.get('wake') || '';
+  if (/^\d{1,2}:\d{2}$/.test(bed) && /^\d{1,2}:\d{2}$/.test(wake)) {
+    d.sleep = { bed, wake, q: num(params.get('q')) || d.sleep?.q || 4 };
+    got.push(`сон ${fmtH(sleepHours(d.sleep))}`);
+  }
+  if (!got.length) return false;
+  currentDate = date;
+  save();
+  alert(`Из «Здоровья» сохранено за ${date}: ${got.join(', ')}`);
+  return true;
 }
 
 /* ---------- экраны ---------- */
@@ -477,6 +515,39 @@ function renderSleep() {
     </div>`;
 }
 
+function renderActivity() {
+  const steps = day().steps || 0;
+  const pc = Math.min(100, steps / STEP_GOAL * 100);
+  const fmtSteps = n => Math.round(n).toLocaleString('ru-RU');
+  const week = lastDays(7).map(date => {
+    const s = state.days[date]?.steps || 0;
+    return `<div class="hbar"><div class="fill"><i style="height:${Math.min(100, s / STEP_GOAL * 100)}%;background:${s >= STEP_GOAL ? '#f59e0b' : '#fcd34d'}"></i></div><span>${date.slice(8)}</span></div>`;
+  }).join('');
+  const withSteps = lastDays(7).map(date => state.days[date]?.steps || 0).filter(Boolean);
+  const avg = withSteps.length ? withSteps.reduce((a, b) => a + b, 0) / withSteps.length : 0;
+
+  return dateBar() + `
+    <div class="card center">
+      <div class="water-circle" style="--p:${pc};background:conic-gradient(#f59e0b calc(var(--p) * 1%), #fef3c7 0)">
+        <b>${fmtSteps(steps)}</b><span>из ${fmtSteps(STEP_GOAL)} шагов</span>
+      </div>
+      <div class="row gap">
+        <input id="steps" class="input" type="number" inputmode="numeric" value="${steps}" style="flex:1">
+        <button class="btn" data-act="saveSteps">Сохранить</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Импорт из «Здоровья»</h3>
+      <button class="btn full" data-act="importClipboard">📥 Вставить данные из команды</button>
+      <p class="muted">Команда «Команды» копирует шаги и время сна. Нажмите кнопку, чтобы записать их за выбранный день. Настройка описана в README.</p>
+    </div>
+    <div class="card">
+      <h3>Шаги за 7 дней</h3>
+      <p class="muted">Среднее: ${fmtSteps(avg)} шагов · Цель: ${fmtSteps(STEP_GOAL)}</p>
+      <div class="hist">${week}</div>
+    </div>`;
+}
+
 function renderProfile() {
   const p = state.profile || { sex: 'f', age: 30, height: 165, weight: 60, activity: 'light', goal: 'keep' };
   const opt = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v[v.length - 1]}</option>`).join('');
@@ -529,10 +600,10 @@ function renderProfile() {
 }
 
 function render() {
-  const titles = { diary: 'Дневник', water: 'Вода', sleep: 'Сон', profile: 'Профиль' };
+  const titles = { diary: 'Дневник', water: 'Вода', sleep: 'Сон', activity: 'Шаги', profile: 'Профиль' };
   $('#pageTitle').textContent = titles[currentTab];
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
-  const views = { diary: renderDiary, water: renderWater, sleep: renderSleep, profile: renderProfile };
+  const views = { diary: renderDiary, water: renderWater, sleep: renderSleep, activity: renderActivity, profile: renderProfile };
   $('#app').innerHTML = views[currentTab]();
   $('#dateInput')?.addEventListener('change', e => {
     currentDate = e.target.value || fmtDate(new Date());
@@ -554,6 +625,11 @@ document.addEventListener('click', e => {
 $('#modal').addEventListener('click', e => {
   if (e.target.id === 'modal') closeModal();
 });
+
+if (location.search.length > 1) {
+  applyImport(location.search.slice(1));
+  history.replaceState(null, '', location.pathname);
+}
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
