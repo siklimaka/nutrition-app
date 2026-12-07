@@ -104,15 +104,29 @@ function fromOFF(p) {
   };
 }
 
+const OFF_HOSTS = ['https://ru.openfoodfacts.org', 'https://world.openfoodfacts.org'];
+
 async function searchFood(q) {
-  const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=30'
+  const params = '&search_simple=1&action=process&json=1&page_size=30'
     + '&fields=code,product_name,product_name_ru,brands,nutriments&search_terms=' + encodeURIComponent(q);
-  const res = await fetch(url);
-  const data = await res.json();
-  return (data.products || [])
-    .filter(p => p.product_name || p.product_name_ru)
-    .map(fromOFF)
-    .filter(p => p.per.kcal > 0);
+  const results = await Promise.allSettled(
+    OFF_HOSTS.map(host => fetch(host + '/cgi/search.pl?' + params).then(r => r.json()))
+  );
+  if (results.every(r => r.status === 'rejected')) throw new Error('network');
+  const seen = new Set();
+  const list = [];
+  for (const r of results) {
+    if (r.status !== 'fulfilled') continue;
+    for (const p of r.value.products || []) {
+      if (!(p.product_name || p.product_name_ru)) continue;
+      const key = p.code || p.product_name;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const prod = fromOFF(p);
+      if (prod.per.kcal > 0) list.push(prod);
+    }
+  }
+  return list;
 }
 
 async function lookupBarcode(code) {
@@ -169,8 +183,10 @@ async function runSearch(q) {
   try { remote = await searchFood(q); } catch { failed = true; }
   if (seq !== searchSeq || !$('#results')) return;
   pickList = [...local, ...remote];
-  box.innerHTML = (pickList.map(productRow).join('') || '<p class="muted">Ничего не найдено. Добавьте продукт вручную.</p>')
-    + (failed ? '<p class="muted">Нет связи с базой продуктов</p>' : '');
+  const web = `https://yandex.ru/search/?text=${encodeURIComponent(q + ' калорийность БЖУ на 100 г')}`;
+  box.innerHTML = (pickList.map(productRow).join('') || '<p class="muted">Ничего не найдено в базе.</p>')
+    + (failed ? '<p class="muted">Нет связи с базой продуктов</p>' : '')
+    + `<p class="muted"><a href="${web}" target="_blank" rel="noopener">Искать КБЖУ в интернете</a> и добавить вручную</p>`;
 }
 
 function showPortion(p, grams = 100) {
